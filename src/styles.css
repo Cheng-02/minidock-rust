@@ -9,6 +9,7 @@
   --muted: #6f6f6f;
   --muted-2: #9a9a9a;
   --accent: #6366f1;
+  --icon-tile-bg: #f0f0f0;
   color-scheme: light;
   font-family:
     -apple-system, 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
@@ -24,6 +25,7 @@
   --text: #ededed;
   --muted: #a3a3a3;
   --muted-2: #7a7a7a;
+  --icon-tile-bg: #262626;
   color-scheme: dark;
 }
 
@@ -340,6 +342,7 @@ button {
   place-items: center;
   overflow: hidden;
   flex: 0 0 auto;
+  background: var(--icon-tile-bg);
   font-weight: 600;
   user-select: none;
 }
@@ -349,6 +352,18 @@ button {
   height: 100%;
   object-fit: cover;
   border-radius: inherit;
+}
+
+.app-icon img.icon-light {
+  display: none;
+}
+
+:root[data-theme='light'] .app-icon img.icon-dark {
+  display: none;
+}
+
+:root[data-theme='light'] .app-icon img.icon-light {
+  display: block;
 }
 
 .icon-unpin,

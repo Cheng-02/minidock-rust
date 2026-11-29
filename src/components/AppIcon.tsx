@@ -24,7 +24,16 @@ export function AppIcon({ app, size = 56 }: { app: MiniApp; size?: number }) {
         color: '#fff',
         fontSize: Math.round(size * 0.4)
       }}>
-      {failed || !app.icon ? initial(app.name) : <img src={app.icon} alt="" onError={() => setFailed(true)} />}
+      {failed || !app.icon ? (
+        initial(app.name)
+      ) : (
+        <>
+          <img className="icon-dark" src={app.icon} alt="" onError={() => setFailed(true)} />
+          {app.iconLight && (
+            <img className="icon-light" src={app.iconLight} alt="" onError={() => setFailed(true)} />
+          )}
+        </>
+      )}
     </span>
   )
 }
