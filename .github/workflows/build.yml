@@ -49,7 +49,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          releaseName: 'MiniDock Rust ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}'
+          releaseName: "MiniDock Rust ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
           releaseBody: |
             Windows x64 unsigned build.
 
