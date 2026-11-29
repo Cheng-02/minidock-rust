@@ -194,6 +194,7 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 12.5px;
+  line-height: 18px;
 }
 
 .tab-close {
@@ -220,6 +221,11 @@ button {
 .tab:hover .tab-close {
   width: 18px;
   opacity: 1;
+}
+
+.tab-close svg {
+  display: block;
+  transform: translateY(1.5px);
 }
 
 .tab-close:hover {
