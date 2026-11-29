@@ -54,7 +54,7 @@ function Divider() {
 
 export function SettingsPage({ settings, paths, onChange, onBack, onOpenPath, onOpenUrl }: Props) {
   const [section, setSection] = useState<SectionKey>('general')
-  const [version, setVersion] = useState('0.2.0')
+  const [version, setVersion] = useState('0.2.1')
 
   useEffect(() => {
     void getVersion()
@@ -66,7 +66,11 @@ export function SettingsPage({ settings, paths, onChange, onBack, onOpenPath, on
     <div className="settings-page">
       <div className="settings-topbar" data-tauri-drag-region>
         <button className="back-button" onClick={onBack}>
-          <span aria-hidden="true">←</span> 返回
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="M11 18l-6-6 6-6" />
+          </svg>
+          返回
         </button>
         <WindowControls />
       </div>
@@ -94,6 +98,17 @@ export function SettingsPage({ settings, paths, onChange, onBack, onOpenPath, on
           {section === 'general' && (
             <>
               <Group>
+                <Row title="关闭时最小化到托盘">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={settings.closeToTray}
+                    className={`switch ${settings.closeToTray ? 'on' : ''}`}
+                    onClick={() => onChange({ ...settings, closeToTray: !settings.closeToTray })}>
+                    <span />
+                  </button>
+                </Row>
+                <Divider />
                 <Row title="启动页">
                   <select
                     className="select"
@@ -106,7 +121,7 @@ export function SettingsPage({ settings, paths, onChange, onBack, onOpenPath, on
                   </select>
                 </Row>
               </Group>
-              <p className="settings-hint">更多通用选项（托盘、开机启动、代理）会在后续版本接入。</p>
+              <p className="settings-hint">开机启动、代理等通用选项会在后续版本接入。</p>
             </>
           )}
 

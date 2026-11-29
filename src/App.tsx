@@ -98,6 +98,14 @@ function MiniAppsIcon({ size = 18 }: { size?: number }) {
   )
 }
 
+function CloseIcon({ size = 10 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 12 12" width={size} height={size} aria-hidden="true" stroke="currentColor" strokeWidth="1.1">
+      <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
+    </svg>
+  )
+}
+
 function GearIcon({ size = 18 }: { size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -149,15 +157,15 @@ function TabBar({
                   event.stopPropagation()
                   onClose(tab.id)
                 }}>
-                ×
+                <CloseIcon />
               </button>
             </div>
           )
         })}
+        <button className="tab-add" title="添加小程序" onClick={onAdd}>
+          +
+        </button>
       </div>
-      <button className="tab-add" title="添加小程序" onClick={onAdd}>
-        +
-      </button>
       <WindowControls />
     </header>
   )
@@ -238,6 +246,7 @@ export default function App() {
     applySettings(settings)
     saveSettings(settings)
     void invoke('set_zoom', { scale: settings.zoom }).catch(() => undefined)
+    void invoke('set_close_to_tray', { enabled: settings.closeToTray }).catch(() => undefined)
   }, [settings])
 
   useEffect(() => {

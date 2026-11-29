@@ -6,6 +6,7 @@ export interface UiSettings {
   accent: string
   zoom: number
   startup: StartupView
+  closeToTray: boolean
 }
 
 export const ACCENTS = [
@@ -25,7 +26,8 @@ export const DEFAULT_SETTINGS: UiSettings = {
   theme: 'system',
   accent: ACCENTS[0].value,
   zoom: 1,
-  startup: 'launchpad'
+  startup: 'launchpad',
+  closeToTray: true
 }
 
 export function loadSettings(): UiSettings {

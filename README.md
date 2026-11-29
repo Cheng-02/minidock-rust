@@ -26,7 +26,9 @@ system already ships WebView2, so a Tauri shell can reuse it and keep only:
 - Per-app cookie isolation through `WebviewBuilder::profile_identifier`
 - Tabs restore after restart; switching tabs hides/shows the child webviews;
   closing a tab destroys its webview (cookies survive in the profile)
-- Settings: 通用 (startup view), 外观 (theme / accent / zoom), 通知 (placeholder),
+- Close button hides to the system tray (toggle in 通用); the tray menu can show
+  the window or quit, and launching the exe again focuses the existing instance
+- Settings: 通用 (startup view / close to tray), 外观 (theme / accent / zoom), 通知 (placeholder),
   数据 (paths + open folder), 关于 (version + links)
 - Light/dark/system theme, accent colour and zoom persisted in localStorage
 
