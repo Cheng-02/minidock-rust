@@ -5,9 +5,8 @@ import { appById, DEFAULT_PINNED, setUserApps, type MiniApp } from './catalog'
 import { AppsPage } from './components/AppsPage'
 import { AppIcon } from './components/AppIcon'
 import { Launchpad } from './components/Launchpad'
-import { InstallDialog } from './components/InstallDialog'
+import { AddUrlDialog } from './components/AddUrlDialog'
 import { SettingsPage } from './components/SettingsPage'
-import { ManageDialog } from './components/ManageDialog'
 import { WindowControls } from './components/WindowControls'
 import { applySettings, loadSettings, resolveTheme, saveSettings, type UiSettings } from './settings'
 import type { UserApp } from './userApps'
@@ -212,8 +211,8 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [paths, setPaths] = useState<Paths | null>(null)
-  const [userApps, setUserAppsState] = useState<UserApp[]>([])
-  const [dialog, setDialog] = useState<{ kind: 'install' | 'update' | 'manage'; appId?: string } | null>(null)
+  const [, setUserAppsState] = useState<UserApp[]>([])
+  const [addUrlOpen, setAddUrlOpen] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const restored = useMemo(loadRestoredTabs, [])
 
@@ -251,7 +250,6 @@ export default function App() {
     saveSettings(settings)
     void invoke('set_zoom', { scale: settings.zoom }).catch(() => undefined)
     void invoke('set_close_to_tray', { enabled: settings.closeToTray }).catch(() => undefined)
-    void invoke('set_notifications_enabled', { enabled: settings.miniAppNotifications }).catch(() => undefined)
   }, [settings])
 
   useEffect(() => {
@@ -274,17 +272,13 @@ export default function App() {
       setUserAppsState(list)
       const palette = ['#5B6CFF', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899']
       setUserApps(
-        list
-          .filter((app) => Boolean(app.entryUrl || app.url))
-          .map((app, index) => ({
-            id: app.id,
-            name: app.name,
-            url: app.entryUrl ?? app.url ?? '',
-            icon: app.iconUrl ?? undefined,
-            iconLight: app.iconUrl ?? undefined,
-            color: palette[index % palette.length],
-            source: app.source
-          }))
+        list.map((app, index) => ({
+          id: app.id,
+          name: app.name,
+          url: app.url,
+          color: palette[index % palette.length],
+          source: 'url'
+        }))
       )
     } catch (error) {
       console.warn('list_user_apps failed', error)
@@ -433,8 +427,6 @@ export default function App() {
     [pinned]
   )
 
-  const managedApp = dialog?.appId ? userApps.find((app) => app.id === dialog.appId) : undefined
-
   if (settingsOpen) {
     return (
       <SettingsPage
@@ -482,42 +474,19 @@ export default function App() {
             pinned={pinned}
             onOpen={(app) => void showApp(app)}
             onTogglePin={togglePin}
-            onAddUrl={() => setDialog({ kind: 'install' })}
-            onInstall={() => setDialog({ kind: 'install' })}
-            onManage={(app) => setDialog({ kind: 'manage', appId: app.id })}
+            onAddUrl={() => setAddUrlOpen(true)}
           />
         )}
         {activeTab?.kind === 'app' && <div className="app-underlay" />}
       </div>
 
-      {dialog?.kind === 'install' && (
-        <InstallDialog
-          onClose={() => setDialog(null)}
+      {addUrlOpen && (
+        <AddUrlDialog
+          onClose={() => setAddUrlOpen(false)}
           onDone={(message) => {
             setToastMessage(message)
             void refreshUserApps()
           }}
-        />
-      )}
-      {dialog?.kind === 'update' && managedApp && (
-        <InstallDialog
-          existing={managedApp}
-          onClose={() => setDialog({ kind: 'manage', appId: managedApp.id })}
-          onDone={(message) => {
-            setToastMessage(message)
-            void refreshUserApps()
-          }}
-        />
-      )}
-      {dialog?.kind === 'manage' && managedApp && (
-        <ManageDialog
-          app={managedApp}
-          onClose={() => setDialog(null)}
-          onChanged={(message) => {
-            setToastMessage(message)
-            void refreshUserApps()
-          }}
-          onUpdate={() => setDialog({ kind: 'update', appId: managedApp.id })}
         />
       )}
       {toastMessage && <div className="app-toast">{toastMessage}</div>}

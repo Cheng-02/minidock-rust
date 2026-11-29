@@ -1,14 +1,14 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, State, WebviewBuilder, WebviewUrl, Window, WindowEvent};
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, WebviewBuilder, WebviewUrl, Window, WindowEvent};
 
-mod miniapps;
-use miniapps::MiniAppManager;
+mod user_apps;
+use user_apps::UserAppsManager;
 use url::Url;
 
 static CLOSE_TO_TRAY: AtomicBool = AtomicBool::new(true);
@@ -102,17 +102,10 @@ fn is_app_label(label: &str) -> bool {
 
 /// Show one mini app, creating its isolated child webview on first use.
 ///
-/// `profile_identifier` maps to a WebView2 profile, so every app keeps its own
+/// Every app gets its own WebView2 data directory, so they keep separate
 /// cookies/localStorage/IndexedDB even though they share one window.
 #[tauri::command]
-async fn show_app(
-    window: Window,
-    state: State<'_, Arc<Mutex<MiniAppManager>>>,
-    label: String,
-    app_id: Option<String>,
-    url: String,
-    bounds: Bounds,
-) -> Result<(), String> {
+async fn show_app(window: Window, label: String, url: String, bounds: Bounds) -> Result<(), String> {
     if !is_app_label(&label) {
         return Err(format!("invalid app label: {label}"));
     }
@@ -123,18 +116,17 @@ async fn show_app(
     let webview = match existing {
         Some(webview) => webview,
         None => {
-            let app_id = app_id
-                .clone()
-                .unwrap_or_else(|| label.strip_prefix("app-").unwrap_or(&label).to_string());
-            let bridge = miniapps::bridge_script_for(&state, &app_id);
-            let profile_dir = miniapps::profile_dir_for(&state, &app_id);
+            let profile_dir = window
+                .app_handle()
+                .path()
+                .app_config_dir()
+                .map_err(|error| format!("cannot resolve app config dir: {error}"))?
+                .join("webview-profiles")
+                .join(&label);
             std::fs::create_dir_all(&profile_dir)
                 .map_err(|error| format!("cannot create webview profile: {error}"))?;
-            let mut builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(parsed))
+            let builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(parsed))
                 .data_directory(profile_dir);
-            if let Some(script) = bridge {
-                builder = builder.initialization_script(script);
-            }
             window
                 .add_child(
                     builder,
@@ -260,17 +252,12 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             show_main(app);
         }))
-        .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let root = app
                 .path()
                 .app_config_dir()
                 .map_err(|error| format!("cannot resolve app config dir: {error}"))?;
-            let manager = Arc::new(Mutex::new(MiniAppManager::new(root, app.handle().clone())?));
-            let port = miniapps::start_server(manager.clone())?;
-            miniapps::set_port(&manager, port);
-            app.manage(manager);
+            app.manage(Mutex::new(UserAppsManager::new(root)?));
             let show = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "退出 MiniDock", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
@@ -329,15 +316,9 @@ pub fn run() {
             open_url,
             set_zoom,
             set_close_to_tray,
-            miniapps::list_user_apps,
-            miniapps::add_url_app,
-            miniapps::remove_app,
-            miniapps::inspect_package,
-            miniapps::install_package,
-            miniapps::rollback_app,
-            miniapps::list_activity,
-            miniapps::set_app_permissions,
-            miniapps::set_notifications_enabled
+            user_apps::list_user_apps,
+            user_apps::add_url_app,
+            user_apps::remove_app
         ])
         .run(tauri::generate_context!())
         .expect("error while running MiniDock");

@@ -8,13 +8,10 @@ interface Props {
   onOpen: (app: MiniApp) => void
   onTogglePin: (app: MiniApp) => void
   onAddUrl: () => void
-  onInstall: () => void
-  onManage: (app: MiniApp) => void
 }
 
-export function AppsPage({ pinned, onOpen, onTogglePin, onAddUrl, onInstall, onManage }: Props) {
+export function AppsPage({ pinned, onOpen, onTogglePin, onAddUrl }: Props) {
   const [query, setQuery] = useState('')
-  const [addMenu, setAddMenu] = useState(false)
 
   const q = query.trim().toLowerCase()
   const apps = q
@@ -32,27 +29,9 @@ export function AppsPage({ pinned, onOpen, onTogglePin, onAddUrl, onInstall, onM
           spellCheck={false}
         />
         <div className="apps-tools">
-          <button className="apps-tool" title="添加小程序" onClick={() => setAddMenu((value) => !value)}>
+          <button className="apps-tool" title="添加自定义 URL" onClick={onAddUrl}>
             +
           </button>
-          {addMenu && (
-            <div className="apps-add-menu">
-              <button
-                onClick={() => {
-                  setAddMenu(false)
-                  onAddUrl()
-                }}>
-                添加自定义 URL
-              </button>
-              <button
-                onClick={() => {
-                  setAddMenu(false)
-                  onInstall()
-                }}>
-                安装本地包
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
@@ -72,11 +51,6 @@ export function AppsPage({ pinned, onOpen, onTogglePin, onAddUrl, onInstall, onM
                   onClick={() => onTogglePin(app)}>
                   {isPinned ? '★' : '☆'}
                 </button>
-                {app.source && app.source !== 'builtin' && (
-                  <button className="icon-manage" title="管理小程序" onClick={() => onManage(app)}>
-                    ⋯
-                  </button>
-                )}
               </div>
             )
           })}

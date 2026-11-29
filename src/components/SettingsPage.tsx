@@ -241,23 +241,12 @@ export function SettingsPage({ settings, paths, onChange, onBack, onOpenPath, on
           )}
 
           {section === 'notifications' && (
-            <>
-              <Group>
-                <Row title="小程序系统通知">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.miniAppNotifications}
-                    className={`switch ${settings.miniAppNotifications ? 'on' : ''}`}
-                    onClick={() =>
-                      onChange({ ...settings, miniAppNotifications: !settings.miniAppNotifications })
-                    }>
-                    <span />
-                  </button>
-                </Row>
-              </Group>
-              <p className="settings-hint">允许已安装的小程序通过 cherry.notification.show 发送系统通知，安装/更新完成时也会提示。</p>
-            </>
+            <Group>
+              <div className="settings-empty">
+                <p>没有通知来源</p>
+                <span>本地包与通知桥接已移除；网页自己的通知暂未接入。</span>
+              </div>
+            </Group>
           )}
 
           {section === 'data' && (
