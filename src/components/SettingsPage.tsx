@@ -129,7 +129,7 @@ function Divider() {
 
 export function SettingsPage({ settings, paths, onChange, onBack, onOpenPath, onOpenUrl }: Props) {
   const [section, setSection] = useState<SectionKey>('general')
-  const [version, setVersion] = useState('0.3.0')
+  const [version, setVersion] = useState('0.2.1')
 
   useEffect(() => {
     void getVersion()
