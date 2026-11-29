@@ -129,7 +129,7 @@ function Divider() {
 
 export function SettingsPage({ settings, paths, onChange, onBack, onOpenPath, onOpenUrl }: Props) {
   const [section, setSection] = useState<SectionKey>('general')
-  const [version, setVersion] = useState('0.2.1')
+  const [version, setVersion] = useState('0.3.0')
 
   useEffect(() => {
     void getVersion()
@@ -241,12 +241,23 @@ export function SettingsPage({ settings, paths, onChange, onBack, onOpenPath, on
           )}
 
           {section === 'notifications' && (
-            <Group>
-              <div className="settings-empty">
-                <p>通知尚未接入</p>
-                <span>当前版本没有系统通知来源；小程序安装与通知桥接会在后续阶段补齐。</span>
-              </div>
-            </Group>
+            <>
+              <Group>
+                <Row title="小程序系统通知">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={settings.miniAppNotifications}
+                    className={`switch ${settings.miniAppNotifications ? 'on' : ''}`}
+                    onClick={() =>
+                      onChange({ ...settings, miniAppNotifications: !settings.miniAppNotifications })
+                    }>
+                    <span />
+                  </button>
+                </Row>
+              </Group>
+              <p className="settings-hint">允许已安装的小程序通过 cherry.notification.show 发送系统通知，安装/更新完成时也会提示。</p>
+            </>
           )}
 
           {section === 'data' && (

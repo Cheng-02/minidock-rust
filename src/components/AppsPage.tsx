@@ -1,21 +1,25 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
-import { CATALOG, type MiniApp } from '../catalog'
+import { allApps, type MiniApp } from '../catalog'
 import { AppIcon } from './AppIcon'
 
 interface Props {
   pinned: string[]
   onOpen: (app: MiniApp) => void
   onTogglePin: (app: MiniApp) => void
+  onAddUrl: () => void
+  onInstall: () => void
+  onManage: (app: MiniApp) => void
 }
 
-export function AppsPage({ pinned, onOpen, onTogglePin }: Props) {
+export function AppsPage({ pinned, onOpen, onTogglePin, onAddUrl, onInstall, onManage }: Props) {
   const [query, setQuery] = useState('')
+  const [addMenu, setAddMenu] = useState(false)
 
-  const apps = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return q ? CATALOG.filter((app) => app.name.toLowerCase().includes(q) || app.id.toLowerCase().includes(q)) : CATALOG
-  }, [query])
+  const q = query.trim().toLowerCase()
+  const apps = q
+    ? allApps().filter((app) => app.name.toLowerCase().includes(q) || app.id.toLowerCase().includes(q))
+    : allApps()
 
   return (
     <div className="apps-page">
@@ -27,6 +31,29 @@ export function AppsPage({ pinned, onOpen, onTogglePin }: Props) {
           placeholder="搜索"
           spellCheck={false}
         />
+        <div className="apps-tools">
+          <button className="apps-tool" title="添加小程序" onClick={() => setAddMenu((value) => !value)}>
+            +
+          </button>
+          {addMenu && (
+            <div className="apps-add-menu">
+              <button
+                onClick={() => {
+                  setAddMenu(false)
+                  onAddUrl()
+                }}>
+                添加自定义 URL
+              </button>
+              <button
+                onClick={() => {
+                  setAddMenu(false)
+                  onInstall()
+                }}>
+                安装本地包
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="apps-scroll">
@@ -45,6 +72,11 @@ export function AppsPage({ pinned, onOpen, onTogglePin }: Props) {
                   onClick={() => onTogglePin(app)}>
                   {isPinned ? '★' : '☆'}
                 </button>
+                {app.source && app.source !== 'builtin' && (
+                  <button className="icon-manage" title="管理小程序" onClick={() => onManage(app)}>
+                    ⋯
+                  </button>
+                )}
               </div>
             )
           })}

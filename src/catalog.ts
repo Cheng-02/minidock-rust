@@ -136,6 +136,7 @@ export interface MiniApp {
   icon?: string
   iconLight?: string
   color: string
+  source?: 'builtin' | 'url' | 'package'
 }
 
 /** Electron MiniDock builtin catalog (71 apps, zh-CN names, light/dark icons). */
@@ -712,6 +713,18 @@ export const CATALOG: MiniApp[] = [
 
 export const DEFAULT_PINNED = ['openai','gemini','anthropic','deepseek','moonshot','doubao','qwenlm','grok']
 
+let userApps: MiniApp[] = []
+
+/** Apps installed or added by the user; these override builtins with the same id. */
+export function setUserApps(apps: MiniApp[]): void {
+  userApps = apps
+}
+
+export function allApps(): MiniApp[] {
+  const userIds = new Set(userApps.map((app) => app.id))
+  return [...userApps, ...CATALOG.filter((app) => !userIds.has(app.id))]
+}
+
 export function appById(id: string): MiniApp | undefined {
-  return CATALOG.find((app) => app.id === id)
+  return userApps.find((app) => app.id === id) ?? CATALOG.find((app) => app.id === id)
 }

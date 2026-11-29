@@ -858,3 +858,358 @@ button {
   letter-spacing: 0.08em;
   z-index: 20;
 }
+
+/* ── app management dialogs ────────────────────────────── */
+
+.apps-toolbar {
+  position: relative;
+}
+
+.apps-tools {
+  position: absolute;
+  right: 24px;
+  top: 22px;
+}
+
+.apps-tool {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 20px;
+}
+
+.apps-tool:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.apps-add-menu {
+  position: absolute;
+  right: 0;
+  top: 42px;
+  z-index: 25;
+  width: 170px;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.apps-add-menu button {
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.apps-add-menu button:hover {
+  background: var(--surface-hover);
+}
+
+.icon-manage {
+  position: absolute;
+  top: 2px;
+  left: 7px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0;
+}
+
+.icon-tile:hover .icon-manage {
+  opacity: 1;
+}
+
+.icon-manage:hover {
+  color: var(--text);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 40px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.4);
+}
+
+.manage-modal {
+  width: min(680px, 100%);
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 22px 12px;
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.modal-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 19px;
+}
+
+.modal-close:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.modal-tabs {
+  margin: 0 22px 6px;
+}
+
+.modal-body {
+  padding: 8px 22px 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.field span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.field input {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  outline: none;
+  font-size: 13px;
+}
+
+.field input:focus {
+  border-color: var(--accent);
+}
+
+.modal-hint {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.path-line {
+  word-break: break-all;
+}
+
+.pick-button {
+  width: 100%;
+  height: 36px;
+}
+
+.consent {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--background);
+}
+
+.consent-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.permission-title {
+  margin: 14px 0 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.consent .permission-title:first-of-type {
+  margin-top: 10px;
+}
+
+.permission-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  font-size: 12.5px;
+}
+
+.permission-row input {
+  accent-color: var(--accent);
+}
+
+.permission-row span {
+  flex: 1;
+}
+
+.permission-row code {
+  color: var(--muted-2);
+  font-size: 11px;
+}
+
+.permission-warning {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #f59e0b 14%, transparent);
+  color: #d97706;
+  font-size: 12px;
+}
+
+.modal-error {
+  margin: 8px 22px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #ef4444 12%, transparent);
+  color: #ef4444;
+  font-size: 12px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 22px 20px;
+}
+
+.modal-actions .primary-button {
+  margin-top: 0;
+  height: 32px;
+}
+
+.primary-button:disabled,
+.outline-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.modal-section {
+  padding: 4px 22px 0;
+}
+
+.manage-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.activity-list {
+  max-height: 220px;
+  overflow: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--background);
+}
+
+.activity-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.activity-row:last-child {
+  border-bottom: 0;
+}
+
+.activity-kind {
+  flex: 0 0 54px;
+  color: var(--accent);
+}
+
+.activity-detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-time {
+  color: var(--muted-2);
+  font-size: 11px;
+}
+
+.manage-footer {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.manage-footer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.delete-data {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.delete-data input {
+  accent-color: var(--danger, #ef4444);
+}
+
+.outline-button.danger {
+  color: #ef4444;
+  border-color: color-mix(in srgb, #ef4444 35%, var(--border));
+}
+
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 80;
+  transform: translateX(-50%);
+  padding: 9px 14px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.3);
+  color: var(--text);
+  font-size: 12.5px;
+}

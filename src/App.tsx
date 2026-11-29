@@ -1,17 +1,24 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { appById, DEFAULT_PINNED, type MiniApp } from './catalog'
+import { appById, DEFAULT_PINNED, setUserApps, type MiniApp } from './catalog'
 import { AppsPage } from './components/AppsPage'
 import { AppIcon } from './components/AppIcon'
 import { Launchpad } from './components/Launchpad'
+import { InstallDialog } from './components/InstallDialog'
 import { SettingsPage } from './components/SettingsPage'
+import { ManageDialog } from './components/ManageDialog'
 import { WindowControls } from './components/WindowControls'
 import { applySettings, loadSettings, resolveTheme, saveSettings, type UiSettings } from './settings'
+import type { UserApp } from './userApps'
 
 const TAB_BAR_HEIGHT = 44
 const TABS_KEY = 'minidock.tabs.v1'
 const MAX_TAB_ICON = 18
+
+function webviewLabel(appId: string): string {
+  return `app-${appId.replace(/[^A-Za-z0-9_\/:\-]/g, '-')}`
+}
 
 const LEGACY_IDS: Record<string, string> = {
   chatgpt: 'openai',
@@ -205,6 +212,9 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [paths, setPaths] = useState<Paths | null>(null)
+  const [userApps, setUserAppsState] = useState<UserApp[]>([])
+  const [dialog, setDialog] = useState<{ kind: 'install' | 'update' | 'manage'; appId?: string } | null>(null)
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
   const restored = useMemo(loadRestoredTabs, [])
 
   const [tabs, setTabs] = useState<Tab[]>(() => {
@@ -241,6 +251,7 @@ export default function App() {
     saveSettings(settings)
     void invoke('set_zoom', { scale: settings.zoom }).catch(() => undefined)
     void invoke('set_close_to_tray', { enabled: settings.closeToTray }).catch(() => undefined)
+    void invoke('set_notifications_enabled', { enabled: settings.miniAppNotifications }).catch(() => undefined)
   }, [settings])
 
   useEffect(() => {
@@ -256,6 +267,39 @@ export default function App() {
       .then(setPaths)
       .catch((error) => console.warn('get_paths failed', error))
   }, [])
+
+  const refreshUserApps = useCallback(async () => {
+    try {
+      const list = await invoke<UserApp[]>('list_user_apps')
+      setUserAppsState(list)
+      const palette = ['#5B6CFF', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899']
+      setUserApps(
+        list
+          .filter((app) => Boolean(app.entryUrl || app.url))
+          .map((app, index) => ({
+            id: app.id,
+            name: app.name,
+            url: app.entryUrl ?? app.url ?? '',
+            icon: app.iconUrl ?? undefined,
+            iconLight: app.iconUrl ?? undefined,
+            color: palette[index % palette.length],
+            source: app.source
+          }))
+      )
+    } catch (error) {
+      console.warn('list_user_apps failed', error)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshUserApps()
+  }, [refreshUserApps])
+
+  useEffect(() => {
+    if (!toastMessage) return
+    const timer = window.setTimeout(() => setToastMessage(null), 2600)
+    return () => window.clearTimeout(timer)
+  }, [toastMessage])
 
   useEffect(() => {
     void (async () => {
@@ -294,7 +338,8 @@ export default function App() {
           : [...current, { id: `app-${app.id}`, kind: 'app', title: app.name, appId: app.id }]
       )
       await invoke('show_app', {
-        label: `app-${app.id}`,
+        label: webviewLabel(app.id),
+        appId: app.id,
         url: app.url,
         bounds: viewportBounds()
       }).catch((error) => console.error('show_app failed', error))
@@ -320,7 +365,7 @@ export default function App() {
       if (index < 0) return
       const tab = tabs[index]
       if (tab.kind === 'app' && tab.appId) {
-        void invoke('close_app', { label: `app-${tab.appId}` }).catch(() => undefined)
+        void invoke('close_app', { label: webviewLabel(tab.appId) }).catch(() => undefined)
       }
       const nextTabs = tabs.filter((candidate) => candidate.id !== id)
       if (nextTabs.length === 0) {
@@ -388,6 +433,8 @@ export default function App() {
     [pinned]
   )
 
+  const managedApp = dialog?.appId ? userApps.find((app) => app.id === dialog.appId) : undefined
+
   if (settingsOpen) {
     return (
       <SettingsPage
@@ -431,10 +478,49 @@ export default function App() {
           />
         )}
         {activeTab?.kind === 'apps' && (
-          <AppsPage pinned={pinned} onOpen={(app) => void showApp(app)} onTogglePin={togglePin} />
+          <AppsPage
+            pinned={pinned}
+            onOpen={(app) => void showApp(app)}
+            onTogglePin={togglePin}
+            onAddUrl={() => setDialog({ kind: 'install' })}
+            onInstall={() => setDialog({ kind: 'install' })}
+            onManage={(app) => setDialog({ kind: 'manage', appId: app.id })}
+          />
         )}
         {activeTab?.kind === 'app' && <div className="app-underlay" />}
       </div>
+
+      {dialog?.kind === 'install' && (
+        <InstallDialog
+          onClose={() => setDialog(null)}
+          onDone={(message) => {
+            setToastMessage(message)
+            void refreshUserApps()
+          }}
+        />
+      )}
+      {dialog?.kind === 'update' && managedApp && (
+        <InstallDialog
+          existing={managedApp}
+          onClose={() => setDialog({ kind: 'manage', appId: managedApp.id })}
+          onDone={(message) => {
+            setToastMessage(message)
+            void refreshUserApps()
+          }}
+        />
+      )}
+      {dialog?.kind === 'manage' && managedApp && (
+        <ManageDialog
+          app={managedApp}
+          onClose={() => setDialog(null)}
+          onChanged={(message) => {
+            setToastMessage(message)
+            void refreshUserApps()
+          }}
+          onUpdate={() => setDialog({ kind: 'update', appId: managedApp.id })}
+        />
+      )}
+      {toastMessage && <div className="app-toast">{toastMessage}</div>}
 
       {!ready && <div className="boot">MiniDock</div>}
     </div>
