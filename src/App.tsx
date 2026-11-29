@@ -345,11 +345,15 @@ export default function App() {
   const focusView = useCallback((view: 'launchpad' | 'apps') => {
     setSettingsOpen(false)
     setActiveId(view)
-    setTabs((current) =>
-      current.some((tab) => tab.id === view)
-        ? current
-        : [{ id: view, kind: view, title: view === 'apps' ? '小程序' : '启动台' }, ...current]
-    )
+    setTabs((current) => {
+      if (current.some((tab) => tab.id === view)) return current
+      const next = [...current]
+      const tab: Tab = { id: view, kind: view, title: view === 'apps' ? '小程序' : '启动台' }
+      const firstApp = next.findIndex((candidate) => candidate.kind === 'app')
+      if (firstApp < 0) next.push(tab)
+      else next.splice(firstApp, 0, tab)
+      return next
+    })
     void invoke('hide_apps').catch(() => undefined)
   }, [])
 
