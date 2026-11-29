@@ -29,6 +29,17 @@ system already ships WebView2, so a Tauri shell can reuse it and keep only:
 - Auto-update (builds are unsigned)
 - macOS/Linux (WebView2 profile isolation is Windows-specific today)
 
+## Current measurements (2026-11-29, Windows 11)
+
+- NSIS installer: ~2 MB (WebView2 runtime is part of Windows)
+- Idle after closing every tab: ~490 MB working set across the WebView2 processes
+- Two sites open (ChatGPT hidden + Gemini visible): ~760 MB working set
+- Main process itself: ~40 MB
+
+So the shell is dramatically smaller and starts faster, but WebView2 keeps a Chromium-class
+browser process alive, and memory is in the same range as the Electron build. This repo is
+about the smaller install and the simpler Rust surface, not a memory miracle.
+
 ## Requirements
 
 - Windows 10/11 with WebView2 Runtime (101+ for profiles)

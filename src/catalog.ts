@@ -1,3 +1,20 @@
+import chatgptIcon from './assets/icons/chatgpt.svg'
+import geminiIcon from './assets/icons/gemini.svg'
+import claudeIcon from './assets/icons/claude.svg'
+import deepseekIcon from './assets/icons/deepseek.svg'
+import kimiIcon from './assets/icons/kimi.svg'
+import doubaoIcon from './assets/icons/doubao.svg'
+import qwenIcon from './assets/icons/qwen.svg'
+import yuanbaoIcon from './assets/icons/yuanbao.svg'
+import grokIcon from './assets/icons/grok.svg'
+import perplexityIcon from './assets/icons/perplexity.svg'
+import copilotIcon from './assets/icons/copilot.svg'
+import mistralIcon from './assets/icons/mistral.svg'
+import poeIcon from './assets/icons/poe.svg'
+import zaiIcon from './assets/icons/zai.svg'
+import huggingchatIcon from './assets/icons/huggingchat.svg'
+import v0Icon from './assets/icons/v0.svg'
+
 export interface MiniApp {
   id: string
   name: string
@@ -18,112 +35,112 @@ export const CATALOG: MiniApp[] = [
     name: 'ChatGPT',
     url: 'https://chatgpt.com/',
     color: '#10a37f',
-    icon: 'https://chatgpt.com/favicon.ico'
+    icon: chatgptIcon
   },
   {
     id: 'gemini',
     name: 'Gemini',
     url: 'https://gemini.google.com/',
     color: '#4285f4',
-    icon: 'https://www.gstatic.com/lamda/images/gemini_favicon_f069958c85030456e93de685481c559f160ea06b.png'
+    icon: geminiIcon
   },
   {
     id: 'claude',
     name: 'Claude',
     url: 'https://claude.ai/',
     color: '#d97757',
-    icon: 'https://claude.ai/favicon.ico'
+    icon: claudeIcon
   },
   {
     id: 'deepseek',
     name: 'DeepSeek',
     url: 'https://chat.deepseek.com/',
     color: '#4d6bfe',
-    icon: 'https://chat.deepseek.com/favicon.ico'
+    icon: deepseekIcon
   },
   {
     id: 'kimi',
     name: 'Kimi',
     url: 'https://kimi.moonshot.cn/',
     color: '#1f2329',
-    icon: 'https://kimi.moonshot.cn/favicon.ico'
+    icon: kimiIcon
   },
   {
     id: 'doubao',
     name: '豆包',
     url: 'https://www.doubao.com/chat/',
     color: '#325ab4',
-    icon: 'https://www.doubao.com/favicon.ico'
+    icon: doubaoIcon
   },
   {
     id: 'qwen',
     name: 'Qwen',
     url: 'https://chat.qwen.ai/',
     color: '#615ced',
-    icon: 'https://chat.qwen.ai/favicon.ico'
+    icon: qwenIcon
   },
   {
     id: 'yuanbao',
     name: '腾讯元宝',
     url: 'https://yuanbao.tencent.com/',
     color: '#07c160',
-    icon: 'https://yuanbao.tencent.com/favicon.ico'
+    icon: yuanbaoIcon
   },
   {
     id: 'grok',
     name: 'Grok',
     url: 'https://grok.com/',
     color: '#111111',
-    icon: 'https://grok.com/favicon.ico'
+    icon: grokIcon
   },
   {
     id: 'perplexity',
     name: 'Perplexity',
     url: 'https://www.perplexity.ai/',
     color: '#20808d',
-    icon: 'https://www.perplexity.ai/favicon.ico'
+    icon: perplexityIcon
   },
   {
     id: 'copilot',
     name: 'Copilot',
     url: 'https://copilot.microsoft.com/',
     color: '#0078d4',
-    icon: 'https://copilot.microsoft.com/favicon.ico'
+    icon: copilotIcon
   },
   {
     id: 'mistral',
     name: 'Mistral',
     url: 'https://chat.mistral.ai/',
     color: '#fa520f',
-    icon: 'https://chat.mistral.ai/favicon.ico'
+    icon: mistralIcon
   },
   {
     id: 'poe',
     name: 'Poe',
     url: 'https://poe.com/',
     color: '#5d5cde',
-    icon: 'https://poe.com/favicon.ico'
+    icon: poeIcon
   },
   {
     id: 'zai',
     name: 'Z.ai',
     url: 'https://chat.z.ai/',
     color: '#1a1a1a',
-    icon: 'https://chat.z.ai/favicon.ico'
+    icon: zaiIcon
   },
   {
     id: 'huggingchat',
     name: 'HuggingChat',
     url: 'https://huggingface.co/chat/',
     color: '#ffcc4d',
-    icon: 'https://huggingface.co/favicon.ico'
+    icon: huggingchatIcon
   },
   {
     id: 'v0',
     name: 'v0',
     url: 'https://v0.dev/',
     color: '#000000',
-    icon: 'https://v0.dev/favicon.ico'
+    icon: v0Icon
   }
 ]
 
