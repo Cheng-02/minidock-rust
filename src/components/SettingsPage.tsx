@@ -1,5 +1,5 @@
 import { getVersion } from '@tauri-apps/api/app'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import logo from '../assets/logo.png'
 import { WindowControls } from './WindowControls'
@@ -34,6 +34,81 @@ const THEMES: { value: ThemeMode; label: string }[] = [
   { value: 'dark', label: '深色' },
   { value: 'system', label: '系统' }
 ]
+
+function ChevronDown() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  )
+}
+
+function Select<T extends string | number>({
+  value,
+  options,
+  onChange,
+  width = 150
+}: {
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
+  width?: number
+}) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [menuRect, setMenuRect] = useState<{ top: number; left: number; width: number } | null>(null)
+  const current = options.find((option) => option.value === value)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [open])
+
+  const openMenu = () => {
+    if (open) {
+      setOpen(false)
+      return
+    }
+    const rect = trigger.current?.getBoundingClientRect()
+    if (rect) setMenuRect({ top: rect.bottom + 4, left: rect.right - width, width })
+    setOpen(true)
+  }
+
+  return (
+    <div className="select-root" ref={root} style={{ width }}>
+      <button ref={trigger} type="button" className="select-trigger" onClick={openMenu}>
+        <span>{current?.label}</span>
+        <ChevronDown />
+      </button>
+      {open && menuRect && (
+        <div
+          className="select-menu"
+          role="listbox"
+          style={{ top: menuRect.top, left: menuRect.left, width: menuRect.width }}>
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              className={`select-option ${option.value === value ? 'active' : ''}`}
+              onClick={() => {
+                onChange(option.value)
+                setOpen(false)
+              }}>
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 
 function Group({ children }: { children: ReactNode }) {
   return <div className="setting-group">{children}</div>
@@ -110,15 +185,14 @@ export function SettingsPage({ settings, paths, onChange, onBack, onOpenPath, on
                 </Row>
                 <Divider />
                 <Row title="启动页">
-                  <select
-                    className="select"
+                  <Select
                     value={settings.startup}
-                    onChange={(event) =>
-                      onChange({ ...settings, startup: event.target.value as UiSettings['startup'] })
-                    }>
-                    <option value="launchpad">启动台</option>
-                    <option value="apps">小程序</option>
-                  </select>
+                    options={[
+                      { value: 'launchpad', label: '启动台' },
+                      { value: 'apps', label: '小程序' }
+                    ]}
+                    onChange={(value) => onChange({ ...settings, startup: value })}
+                  />
                 </Row>
               </Group>
               <p className="settings-hint">开机启动、代理等通用选项会在后续版本接入。</p>
@@ -156,16 +230,11 @@ export function SettingsPage({ settings, paths, onChange, onBack, onOpenPath, on
                 </Row>
                 <Divider />
                 <Row title="缩放">
-                  <select
-                    className="select"
-                    value={String(settings.zoom)}
-                    onChange={(event) => onChange({ ...settings, zoom: Number(event.target.value) })}>
-                    {ZOOM_LEVELS.map((level) => (
-                      <option key={level} value={level}>
-                        {Math.round(level * 100)}%
-                      </option>
-                    ))}
-                  </select>
+                  <Select
+                    value={settings.zoom}
+                    options={ZOOM_LEVELS.map((level) => ({ value: level, label: `${Math.round(level * 100)}%` }))}
+                    onChange={(value) => onChange({ ...settings, zoom: value })}
+                  />
                 </Row>
               </Group>
             </>

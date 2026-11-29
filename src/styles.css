@@ -197,26 +197,33 @@ button {
 }
 
 .tab-close {
-  width: 18px;
+  width: 0;
   height: 18px;
-  flex: 0 0 18px;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  margin-left: auto;
   padding: 0;
-  border-radius: 5px;
+  overflow: hidden;
+  border-radius: 4px;
   color: var(--muted);
   line-height: 0;
   opacity: 0;
+  transition:
+    width 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease;
 }
 
-.tab:hover .tab-close,
-.tab.active .tab-close {
+.tab.active .tab-close,
+.tab:hover .tab-close {
+  width: 18px;
   opacity: 1;
 }
 
 .tab-close:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
   color: var(--text);
 }
 
@@ -590,12 +597,11 @@ button {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
-  overflow: hidden;
 }
 
 .setting-row {
   min-height: 50px;
-  padding: 10px 16px;
+  padding: 10px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -613,15 +619,54 @@ button {
   background: var(--border);
 }
 
-.select {
+.select-root {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.select-trigger {
+  width: 100%;
   height: 32px;
-  min-width: 120px;
-  padding: 0 8px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--background);
-  outline: none;
+  color: var(--text);
   font-size: 13px;
+}
+
+.select-trigger:hover {
+  background: var(--surface-hover);
+}
+
+.select-menu {
+  position: fixed;
+  z-index: 30;
+  min-width: 140px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.select-option {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  text-align: left;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.select-option:hover,
+.select-option.active {
+  background: var(--surface-hover);
 }
 
 .segmented {

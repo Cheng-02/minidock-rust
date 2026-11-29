@@ -189,12 +189,6 @@ function Sidebar({
           onClick={() => onNavigate('launchpad')}>
           <GridIcon size={20} />
         </button>
-        <button
-          className={`sidebar-item ${activeView === 'apps' ? 'active' : ''}`}
-          title="小程序"
-          onClick={() => onNavigate('apps')}>
-          <MiniAppsIcon size={20} />
-        </button>
       </div>
       <div className="sidebar-bottom">
         <button className="sidebar-item" title="设置" onClick={onSettings}>
