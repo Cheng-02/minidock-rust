@@ -4,6 +4,8 @@ A Windows-only Tauri 2 rewrite of [MiniDock](https://github.com/Cheng-02/cherry-
 a lightweight dock for AI web apps. Each mini app is a normal website loaded in its own
 child webview with an isolated WebView2 profile, so logins never leak between sites.
 
+![Launchpad](docs/launchpad.png)
+
 ## Why this repo exists
 
 The Electron build carries a Chromium runtime and a Node main process. On Windows the
