@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { allApps, type MiniApp } from '../catalog'
 import { AppIcon } from './AppIcon'
+import { PlusIcon } from './PlusIcon'
 
 interface Props {
   pinned: string[]
@@ -30,7 +31,7 @@ export function AppsPage({ pinned, onOpen, onTogglePin, onAddUrl }: Props) {
         />
         <div className="apps-tools">
           <button className="apps-tool" title="添加自定义 URL" onClick={onAddUrl}>
-            +
+            <PlusIcon size={15} />
           </button>
         </div>
       </div>

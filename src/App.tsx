@@ -6,6 +6,7 @@ import { AppsPage } from './components/AppsPage'
 import { AppIcon } from './components/AppIcon'
 import { Launchpad } from './components/Launchpad'
 import { AddUrlDialog } from './components/AddUrlDialog'
+import { PlusIcon } from './components/PlusIcon'
 import { SettingsPage } from './components/SettingsPage'
 import { WindowControls } from './components/WindowControls'
 import { applySettings, loadSettings, resolveTheme, saveSettings, type UiSettings } from './settings'
@@ -169,7 +170,7 @@ function TabBar({
           )
         })}
         <button className="tab-add" title="添加小程序" onClick={onAdd}>
-          +
+          <PlusIcon size={13} />
         </button>
       </div>
       <WindowControls />
