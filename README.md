@@ -32,35 +32,18 @@ system already ships WebView2, so a Tauri shell can reuse it and keep only:
   数据 (paths + open folder), 关于 (version + links)
 - Light/dark/system theme, accent colour and zoom persisted in localStorage
 
-## Mini app management
+## Custom URL apps
 
-- **Custom URL**: add any http/https site; it runs in its own WebView2 profile
-- **Local packages**: choose a `.miniapp`/`.zip` with a root `manifest.json`
-  (id, localized name, semver, entry, permissions, optionalPermissions, icon,
-  update). Packages are extracted with path/size/symlink checks into
-  `MiniApps/packages/<id>/<version>`, served by a loopback HTTP server and
-  loaded in the app's own profile
-- **Update / rollback**: installing a newer semver keeps the previous directory;
-  one click switches back. Reinstalling the same version does not fake a
-  rollback point
-- **Permission review**: required permissions are consented at install/update;
-  optional permissions are opt-in and can be revoked in the manage dialog; the
-  update dialog highlights newly added permissions
-- **Activity log**: install/update/rollback/permission/notification/denied
-  entries, capped at 500, shown per app
-- **Bridge**: `cherry.app.getInfo/getPermissions`, `cherry.storage.*` and
-  `cherry.notification.show`, all permission-gated server-side
-- **System notifications**: install/update completion and app notifications
-  through the Windows toast API; toggle in 通知
-- Uninstall optionally deletes the app's stored data
+Add any http/https site from 小程序 → `+`. It is stored in
+`%APPDATA%\com.cheng02.minidock.rust\url-apps.json`, opens in the shared tab
+shell and gets its own WebView2 data directory under `webview-profiles/`, so
+cookies stay isolated from every other app.
 
 ## Not there yet
 
-- Bridge coverage is storage + notification only; file/clipboard/network.fetch
-  still return unsupported
-- Manifest `network` host allowlists, icon/package sha256 verification and the
-  official namespace rules from the Electron build are not enforced yet
-- Web pages' own `Notification` API is not captured; only the bridge is
+- Local package install/update/rollback, permissions and activity log were
+  removed on request: they are not part of this build
+- System notifications have no source in this build; the 通知 page says so
 - Auto-update / Windows code signing: the updater needs a Tauri signing key and
   an update endpoint, and Authenticode needs a Windows certificate. Neither is
   configured, so builds remain unsigned and updates are manual
