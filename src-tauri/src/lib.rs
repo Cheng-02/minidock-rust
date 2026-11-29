@@ -25,7 +25,7 @@ impl Default for PersistedState {
     fn default() -> Self {
         Self {
             pinned: [
-                "chatgpt", "gemini", "claude", "deepseek", "kimi", "doubao", "qwen", "grok",
+                "openai", "gemini", "anthropic", "deepseek", "moonshot", "doubao", "qwenlm", "grok",
             ]
             .iter()
             .map(|id| id.to_string())
@@ -130,6 +130,55 @@ async fn show_app(window: Window, label: String, url: String, bounds: Bounds) ->
     Ok(())
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppPaths {
+    data_dir: String,
+    logs_dir: String,
+}
+
+#[tauri::command]
+fn get_paths(app: AppHandle) -> Result<AppPaths, String> {
+    let data_dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| format!("cannot resolve data dir: {error}"))?;
+    let logs_dir = app
+        .path()
+        .app_log_dir()
+        .map_err(|error| format!("cannot resolve logs dir: {error}"))?;
+    let _ = std::fs::create_dir_all(&data_dir);
+    let _ = std::fs::create_dir_all(&logs_dir);
+    Ok(AppPaths {
+        data_dir: data_dir.to_string_lossy().into_owned(),
+        logs_dir: logs_dir.to_string_lossy().into_owned(),
+    })
+}
+
+#[tauri::command]
+fn open_path(path: String) -> Result<(), String> {
+    let path = PathBuf::from(path);
+    if !path.exists() {
+        return Err(format!("path does not exist: {}", path.display()));
+    }
+    open::that(&path).map_err(|error| format!("cannot open path: {error}"))
+}
+
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let url = validate_url(&url)?;
+    open::that(url.as_str()).map_err(|error| format!("cannot open URL: {error}"))
+}
+
+#[tauri::command]
+fn set_zoom(window: Window, scale: f64) -> Result<(), String> {
+    let scale = scale.clamp(0.5, 2.0);
+    for webview in window.webviews() {
+        let _ = webview.set_zoom(scale);
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn hide_apps(window: Window) -> Result<(), String> {
     for webview in window.webviews() {
@@ -174,7 +223,11 @@ pub fn run() {
             show_app,
             hide_apps,
             layout_apps,
-            close_app
+            close_app,
+            get_paths,
+            open_path,
+            open_url,
+            set_zoom
         ])
         .run(tauri::generate_context!())
         .expect("error while running MiniDock");

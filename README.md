@@ -5,6 +5,7 @@ a lightweight dock for AI web apps. Each mini app is a normal website loaded in 
 child webview with an isolated WebView2 profile, so logins never leak between sites.
 
 ![Launchpad](docs/launchpad.png)
+![Catalog](docs/catalog.png)
 
 ## Why this repo exists
 
@@ -15,32 +16,27 @@ system already ships WebView2, so a Tauri shell can reuse it and keep only:
 - the React launchpad / catalog UI
 - one isolated WebView2 profile per mini app (`profile_identifier`)
 
-## What works (MVP)
+## What works
 
-- Launchpad with pinned apps, persisted in `state.json` under the app config dir
-- Catalog overlay: pin/unpin, open apps
-- Tab bar: open, switch, close; home button returns to the launchpad
+- Frameless window with the same shell as the Electron build: 50px sidebar rail,
+  tab bar with icons/closes, custom window controls
+- Launchpad with pinned apps, drag-free ordering by pin list and an 添加 tile
+- Full 71-app builtin catalog with Chinese names, bundled brand icons, search,
+  pin/unpin, and one-click open
 - Per-app cookie isolation through `WebviewBuilder::profile_identifier`
-- Window resize keeps the active child webview aligned below the tab bar
-- Light/dark theme toggle
+- Tabs restore after restart; switching tabs hides/shows the child webviews;
+  closing a tab destroys its webview (cookies survive in the profile)
+- Settings: 通用 (startup view), 外观 (theme / accent / zoom), 通知 (placeholder),
+  数据 (paths + open folder), 关于 (version + links)
+- Light/dark/system theme, accent colour and zoom persisted in localStorage
 
 ## Not there yet
 
-- Mini app install/update, permission review and activity log
+- Mini app install/update/rollback, permission review and activity log
+- System notifications (the settings page explains this instead of faking it)
 - Custom URLs / local mini app packages
 - Auto-update (builds are unsigned)
 - macOS/Linux (WebView2 profile isolation is Windows-specific today)
-
-## Current measurements (2026-11-29, Windows 11)
-
-- NSIS installer: ~2 MB (WebView2 runtime is part of Windows)
-- Idle after closing every tab: ~490 MB working set across the WebView2 processes
-- Two sites open (ChatGPT hidden + Gemini visible): ~760 MB working set
-- Main process itself: ~40 MB
-
-So the shell is dramatically smaller and starts faster, but WebView2 keeps a Chromium-class
-browser process alive, and memory is in the same range as the Electron build. This repo is
-about the smaller install and the simpler Rust surface, not a memory miracle.
 
 ## Requirements
 

@@ -3,5 +3,11 @@
   "identifier": "default",
   "description": "Only the main shell may call MiniDock commands; mini-app webviews are untrusted sites.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-is-maximized"
+  ]
 }

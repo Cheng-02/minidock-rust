@@ -1,9 +1,27 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { appById, CATALOG, DEFAULT_PINNED, type MiniApp } from './catalog'
+import { appById, DEFAULT_PINNED, type MiniApp } from './catalog'
+import { AppsPage } from './components/AppsPage'
+import { AppIcon } from './components/AppIcon'
+import { Launchpad } from './components/Launchpad'
+import { SettingsPage } from './components/SettingsPage'
+import { WindowControls } from './components/WindowControls'
+import { applySettings, loadSettings, resolveTheme, saveSettings, type UiSettings } from './settings'
 
-const TAB_BAR_HEIGHT = 48
+const TAB_BAR_HEIGHT = 44
+const TABS_KEY = 'minidock.tabs.v1'
+const MAX_TAB_ICON = 18
+
+const LEGACY_IDS: Record<string, string> = {
+  chatgpt: 'openai',
+  claude: 'anthropic',
+  kimi: 'moonshot',
+  qwen: 'qwenlm',
+  copilot: 'github-copilot',
+  yuanbao: 'tencent-yuanbao',
+  mistral: 'lechat'
+}
 
 interface Bounds {
   x: number
@@ -14,12 +32,26 @@ interface Bounds {
 
 interface PersistedState {
   pinned: string[]
-  theme: 'dark' | 'light'
+  theme: string
 }
 
-interface OpenTab {
+interface Paths {
+  dataDir: string
+  logsDir: string
+}
+
+type TabKind = 'launchpad' | 'apps' | 'app'
+
+interface Tab {
   id: string
-  name: string
+  kind: TabKind
+  title: string
+  appId?: string
+}
+
+interface RestoredTabs {
+  apps: string[]
+  active: string | null
 }
 
 function viewportBounds(): Bounds {
@@ -31,267 +63,375 @@ function viewportBounds(): Bounds {
   }
 }
 
-function initial(name: string): string {
-  return Array.from(name.trim())[0]?.toUpperCase() ?? '?'
+function loadRestoredTabs(): RestoredTabs {
+  try {
+    const raw = localStorage.getItem(TABS_KEY)
+    if (!raw) return { apps: [], active: null }
+    const parsed = JSON.parse(raw) as Partial<RestoredTabs>
+    return {
+      apps: Array.isArray(parsed.apps) ? parsed.apps.filter((id): id is string => typeof id === 'string') : [],
+      active: typeof parsed.active === 'string' ? parsed.active : null
+    }
+  } catch {
+    return { apps: [], active: null }
+  }
 }
 
-function AppIcon({ app, size = 44 }: { app: MiniApp; size?: number }) {
-  const [failed, setFailed] = useState(false)
-
+function GridIcon({ size = 18 }: { size?: number }) {
   return (
-    <span
-      className="app-icon"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: Math.round(size * 0.28),
-        background: failed ? app.color : 'var(--tile)',
-        color: failed ? '#fff' : 'var(--text)',
-        fontSize: Math.round(size * 0.38)
-      }}>
-      {failed ? initial(app.name) : <img src={app.icon} alt="" onError={() => setFailed(true)} />}
-    </span>
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="currentColor">
+      <rect x="3" y="3" width="7" height="7" rx="2" />
+      <rect x="14" y="3" width="7" height="7" rx="2" />
+      <rect x="3" y="14" width="7" height="7" rx="2" />
+      <rect x="14" y="14" width="7" height="7" rx="2" />
+    </svg>
+  )
+}
+
+function MiniAppsIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <rect x="3" y="4" width="18" height="16" rx="4" />
+      <path d="M3 9h18" />
+      <circle cx="7.5" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+function GearIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.6 1.7 1.7 0 0 0 10 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.11 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V10a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z" />
+    </svg>
+  )
+}
+
+function TabBar({
+  tabs,
+  activeId,
+  onSelect,
+  onClose,
+  onAdd
+}: {
+  tabs: Tab[]
+  activeId: string
+  onSelect: (id: string) => void
+  onClose: (id: string) => void
+  onAdd: () => void
+}) {
+  return (
+    <header className="tabbar" data-tauri-drag-region>
+      <div className="tabs">
+        {tabs.map((tab) => {
+          const app = tab.appId ? appById(tab.appId) : undefined
+          return (
+            <div
+              key={tab.id}
+              role="tab"
+              aria-selected={activeId === tab.id}
+              tabIndex={0}
+              className={`tab ${activeId === tab.id ? 'active' : ''}`}
+              onClick={() => onSelect(tab.id)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') onSelect(tab.id)
+              }}>
+              <span className="tab-icon">
+                {tab.kind === 'launchpad' && <GridIcon size={14} />}
+                {tab.kind === 'apps' && <MiniAppsIcon size={14} />}
+                {app && <AppIcon app={app} size={MAX_TAB_ICON} />}
+              </span>
+              <span className="tab-title">{tab.title}</span>
+              <button
+                className="tab-close"
+                title="关闭"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onClose(tab.id)
+                }}>
+                ×
+              </button>
+            </div>
+          )
+        })}
+      </div>
+      <button className="tab-add" title="添加小程序" onClick={onAdd}>
+        +
+      </button>
+      <WindowControls />
+    </header>
+  )
+}
+
+function Sidebar({
+  activeView,
+  onNavigate,
+  onSettings
+}: {
+  activeView: string | null
+  onNavigate: (view: 'launchpad' | 'apps') => void
+  onSettings: () => void
+}) {
+  return (
+    <aside className="sidebar">
+      <div className="sidebar-top">
+        <button
+          className={`sidebar-item ${activeView === 'launchpad' ? 'active' : ''}`}
+          title="启动台"
+          onClick={() => onNavigate('launchpad')}>
+          <GridIcon size={20} />
+        </button>
+        <button
+          className={`sidebar-item ${activeView === 'apps' ? 'active' : ''}`}
+          title="小程序"
+          onClick={() => onNavigate('apps')}>
+          <MiniAppsIcon size={20} />
+        </button>
+      </div>
+      <div className="sidebar-bottom">
+        <button className="sidebar-item" title="设置" onClick={onSettings}>
+          <GearIcon size={20} />
+        </button>
+      </div>
+    </aside>
   )
 }
 
 export default function App() {
-  const [pinned, setPinned] = useState<string[]>(DEFAULT_PINNED)
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
-  const [tabs, setTabs] = useState<OpenTab[]>([])
-  const [activeId, setActiveId] = useState<string | null>(null)
-  const [catalogOpen, setCatalogOpen] = useState(false)
+  const [settings, setSettings] = useState<UiSettings>(loadSettings)
+  const [pinned, setPinned] = useState<string[]>([])
   const [ready, setReady] = useState(false)
-  const loaded = useRef(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [paths, setPaths] = useState<Paths | null>(null)
+  const restored = useMemo(loadRestoredTabs, [])
+
+  const [tabs, setTabs] = useState<Tab[]>(() => {
+    const base: Tab[] = [
+      { id: 'launchpad', kind: 'launchpad', title: '启动台' },
+      { id: 'apps', kind: 'apps', title: '小程序' }
+    ]
+    for (const appId of restored.apps) {
+      const app = appById(appId)
+      if (app) base.push({ id: `app-${app.id}`, kind: 'app', title: app.name, appId: app.id })
+    }
+    return base
+  })
+
+  const initialActive = useMemo(() => {
+    if (restored.active && tabs.some((tab) => tab.id === restored.active)) return restored.active
+    return settings.startup === 'apps' ? 'apps' : 'launchpad'
+  }, [restored.active, settings.startup, tabs])
+
+  const [activeId, setActiveId] = useState(initialActive)
+  const syncedInitial = useRef(false)
+
+  const activeTab = tabs.find((tab) => tab.id === activeId)
+  const activeApp = activeTab?.kind === 'app' && activeTab.appId ? appById(activeTab.appId) : undefined
+  const activeView = activeTab?.kind === 'launchpad' || activeTab?.kind === 'apps' ? activeTab.id : null
+
+  const persistTabs = useCallback((nextTabs: Tab[], nextActive: string) => {
+    const apps = nextTabs.filter((tab) => tab.kind === 'app').map((tab) => tab.appId).filter(Boolean)
+    localStorage.setItem(TABS_KEY, JSON.stringify({ apps, active: nextActive }))
+  }, [])
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-  }, [theme])
+    applySettings(settings)
+    saveSettings(settings)
+    void invoke('set_zoom', { scale: settings.zoom }).catch(() => undefined)
+  }, [settings])
+
+  useEffect(() => {
+    if (settings.theme !== 'system') return
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = () => applySettings(settings)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [settings])
+
+  useEffect(() => {
+    void invoke<Paths>('get_paths')
+      .then(setPaths)
+      .catch((error) => console.warn('get_paths failed', error))
+  }, [])
 
   useEffect(() => {
     void (async () => {
       try {
         const state = await invoke<PersistedState>('load_state')
-        if (Array.isArray(state.pinned)) setPinned(state.pinned)
-        if (state.theme === 'light' || state.theme === 'dark') setTheme(state.theme)
+        const migrated = state.pinned
+          .map((id) => LEGACY_IDS[id] ?? id)
+          .filter((id) => Boolean(appById(id)))
+        setPinned(migrated)
       } catch (error) {
         console.warn('load_state failed', error)
+        setPinned(DEFAULT_PINNED)
       } finally {
-        loaded.current = true
         setReady(true)
       }
     })()
   }, [])
 
-  const persist = useCallback(
-    (next: PersistedState) => {
-      if (!loaded.current) return
-      void invoke('save_state', { state: next }).catch((error) => console.warn('save_state failed', error))
-    },
-    []
-  )
-
   const updatePinned = useCallback(
     (next: string[]) => {
       setPinned(next)
-      persist({ pinned: next, theme })
+      void invoke('save_state', {
+        state: { pinned: next, theme: resolveTheme(settings.theme) }
+      }).catch((error) => console.warn('save_state failed', error))
     },
-    [persist, theme]
+    [settings.theme]
   )
 
-  const toggleTheme = useCallback(() => {
-    setTheme((current) => {
-      const next = current === 'dark' ? 'light' : 'dark'
-      persist({ pinned, theme: next })
-      return next
-    })
-  }, [persist, pinned])
+  const showApp = useCallback(
+    async (app: MiniApp) => {
+      setSettingsOpen(false)
+      setActiveId(`app-${app.id}`)
+      setTabs((current) =>
+        current.some((tab) => tab.id === `app-${app.id}`)
+          ? current
+          : [...current, { id: `app-${app.id}`, kind: 'app', title: app.name, appId: app.id }]
+      )
+      await invoke('show_app', {
+        label: `app-${app.id}`,
+        url: app.url,
+        bounds: viewportBounds()
+      }).catch((error) => console.error('show_app failed', error))
+      await invoke('set_zoom', { scale: settings.zoom }).catch(() => undefined)
+    },
+    [settings.zoom]
+  )
 
-  const showApp = useCallback(async (app: MiniApp) => {
-    setCatalogOpen(false)
+  const focusView = useCallback((view: 'launchpad' | 'apps') => {
+    setSettingsOpen(false)
+    setActiveId(view)
     setTabs((current) =>
-      current.some((tab) => tab.id === app.id) ? current : [...current, { id: app.id, name: app.name }]
+      current.some((tab) => tab.id === view)
+        ? current
+        : [{ id: view, kind: view, title: view === 'apps' ? '小程序' : '启动台' }, ...current]
     )
-    setActiveId(app.id)
-    await invoke('show_app', {
-      label: `app-${app.id}`,
-      url: app.url,
-      bounds: viewportBounds()
-    }).catch((error) => console.error('show_app failed', error))
+    void invoke('hide_apps').catch(() => undefined)
   }, [])
-
-  const goHome = useCallback(() => {
-    setActiveId(null)
-    setCatalogOpen(false)
-    void invoke('hide_apps').catch((error) => console.warn('hide_apps failed', error))
-  }, [])
-
-  const activateTab = useCallback(
-    (id: string) => {
-      const app = appById(id)
-      if (app) void showApp(app)
-    },
-    [showApp]
-  )
 
   const closeTab = useCallback(
     (id: string) => {
-      void invoke('close_app', { label: `app-${id}` }).catch((error) => console.warn('close_app failed', error))
-      setTabs((current) => current.filter((tab) => tab.id !== id))
-      if (activeId === id) {
-        setActiveId(null)
-        void invoke('hide_apps').catch(() => undefined)
+      const index = tabs.findIndex((tab) => tab.id === id)
+      if (index < 0) return
+      const tab = tabs[index]
+      if (tab.kind === 'app' && tab.appId) {
+        void invoke('close_app', { label: `app-${tab.appId}` }).catch(() => undefined)
       }
+      const nextTabs = tabs.filter((candidate) => candidate.id !== id)
+      if (nextTabs.length === 0) {
+        const launchpad: Tab = { id: 'launchpad', kind: 'launchpad', title: '启动台' }
+        setTabs([launchpad])
+        setActiveId('launchpad')
+        persistTabs([launchpad], 'launchpad')
+        void invoke('hide_apps').catch(() => undefined)
+        return
+      }
+      setTabs(nextTabs)
+      if (activeId === id) {
+        const fallback = nextTabs[Math.max(0, index - 1)]
+        setActiveId(fallback.id)
+        const app = fallback.kind === 'app' && fallback.appId ? appById(fallback.appId) : undefined
+        if (app) void showApp(app)
+        else void invoke('hide_apps').catch(() => undefined)
+      }
+      persistTabs(nextTabs, activeId === id ? nextTabs[Math.max(0, index - 1)].id : activeId)
     },
-    [activeId]
+    [activeId, persistTabs, showApp, tabs]
   )
 
+  const openSettings = useCallback(() => {
+    setSettingsOpen(true)
+    void invoke('hide_apps').catch(() => undefined)
+  }, [])
+
+  const closeSettings = useCallback(() => {
+    setSettingsOpen(false)
+    if (activeApp) void showApp(activeApp)
+  }, [activeApp, showApp])
+
+  // Restore the saved active mini app once, after the catalog and state are ready.
   useEffect(() => {
-    if (!activeId) return
+    if (!ready || syncedInitial.current) return
+    syncedInitial.current = true
+    if (activeApp) void showApp(activeApp)
+    else void invoke('hide_apps').catch(() => undefined)
+  }, [activeApp, ready, showApp])
+
+  useEffect(() => {
+    persistTabs(tabs, activeId)
+  }, [activeId, persistTabs, tabs])
+
+  useEffect(() => {
+    if (!activeApp || settingsOpen) return
     const onResize = () => {
-      void invoke('layout_apps', { bounds: viewportBounds() }).catch((error) =>
-        console.warn('layout_apps failed', error)
-      )
+      void invoke('layout_apps', { bounds: viewportBounds() }).catch(() => undefined)
     }
     window.addEventListener('resize', onResize)
     onResize()
     return () => window.removeEventListener('resize', onResize)
-  }, [activeId])
+  }, [activeApp, settingsOpen])
+
+  const togglePin = useCallback(
+    (app: MiniApp) => {
+      updatePinned(pinned.includes(app.id) ? pinned.filter((id) => id !== app.id) : [...pinned, app.id])
+    },
+    [pinned, updatePinned]
+  )
 
   const pinnedApps = useMemo(
     () => pinned.map((id) => appById(id)).filter((app): app is MiniApp => Boolean(app)),
     [pinned]
   )
 
-  const unpinnedCatalog = useMemo(() => CATALOG.filter((app) => !pinned.includes(app.id)), [pinned])
+  if (settingsOpen) {
+    return (
+      <SettingsPage
+        settings={settings}
+        paths={paths}
+        onChange={setSettings}
+        onBack={closeSettings}
+        onOpenPath={(path) => void invoke('open_path', { path }).catch((error) => console.warn(error))}
+        onOpenUrl={(url) => void invoke('open_url', { url }).catch((error) => console.warn(error))}
+      />
+    )
+  }
 
   return (
-    <div className={`shell ${activeId ? 'has-app' : ''}`}>
-      <header className="tabbar">
-        <button className={`home ${activeId ? '' : 'active'}`} onClick={goHome} title="启动台">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <rect x="3" y="3" width="7" height="7" rx="2" />
-            <rect x="14" y="3" width="7" height="7" rx="2" />
-            <rect x="3" y="14" width="7" height="7" rx="2" />
-            <rect x="14" y="14" width="7" height="7" rx="2" />
-          </svg>
-        </button>
+    <div className="shell">
+      {!activeApp && <Sidebar activeView={activeView} onNavigate={focusView} onSettings={openSettings} />}
+      <div className="workspace">
+        <TabBar
+          tabs={tabs}
+          activeId={activeId}
+          onSelect={(id) => {
+            const tab = tabs.find((candidate) => candidate.id === id)
+            if (!tab) return
+            if (tab.kind === 'app' && tab.appId) {
+              const app = appById(tab.appId)
+              if (app) void showApp(app)
+            } else if (tab.kind === 'launchpad' || tab.kind === 'apps') {
+              focusView(tab.kind)
+            }
+          }}
+          onClose={closeTab}
+          onAdd={() => focusView('apps')}
+        />
 
-        <div className="tabs">
-          {tabs.map((tab) => (
-            <div
-              key={tab.id}
-              className={`tab ${activeId === tab.id ? 'active' : ''}`}
-              role="button"
-              tabIndex={0}
-              onClick={() => activateTab(tab.id)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') activateTab(tab.id)
-              }}>
-              <span className="tab-title">{tab.name}</span>
-              <button
-                className="tab-close"
-                title="关闭"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  closeTab(tab.id)
-                }}>
-                ×
-              </button>
-            </div>
-          ))}
-          <button className="new-tab" onClick={() => setCatalogOpen(true)} title="添加小程序">
-            +
-          </button>
-        </div>
-
-        <button className="theme" onClick={toggleTheme} title="切换主题">
-          {theme === 'dark' ? '☾' : '☀'}
-        </button>
-      </header>
-
-      {!activeId && (
-        <main className="launchpad">
-          <div className="launchpad-inner">
-            <h1>MiniDock</h1>
-            <p className="subtitle">Your AI web apps, one dock.</p>
-
-            <section className="grid">
-              {pinnedApps.map((app) => (
-                <div key={app.id} className="tile">
-                  <button className="tile-main" onClick={() => void showApp(app)} title={app.name}>
-                    <AppIcon app={app} />
-                    <span className="tile-name">{app.name}</span>
-                  </button>
-                  <button
-                    className="tile-unpin"
-                    title="从启动台移除"
-                    onClick={() => updatePinned(pinned.filter((id) => id !== app.id))}>
-                    ×
-                  </button>
-                </div>
-              ))}
-
-              <button className="tile add" onClick={() => setCatalogOpen(true)}>
-                <span className="add-tile">+</span>
-                <span className="tile-name">添加</span>
-              </button>
-            </section>
-
-            {pinnedApps.length === 0 && (
-              <div className="empty">
-                <p>启动台还没有小程序</p>
-                <span>从目录里挑几个常用的放进来，需要时再添加。</span>
-              </div>
-            )}
-
-            <footer className="hint">每个小程序都有独立的 Cookie 存储，互不串号。</footer>
-          </div>
-        </main>
-      )}
-
-      {catalogOpen && (
-        <div className="overlay" onClick={() => setCatalogOpen(false)}>
-          <div className="catalog" onClick={(event) => event.stopPropagation()}>
-            <div className="catalog-head">
-              <h2>小程序目录</h2>
-              <button className="close" onClick={() => setCatalogOpen(false)}>
-                ×
-              </button>
-            </div>
-
-            <h3>启动台</h3>
-            <div className="catalog-grid">
-              {pinnedApps.map((app) => (
-                <div key={app.id} className="catalog-item">
-                  <button className="catalog-open" onClick={() => void showApp(app)}>
-                    <AppIcon app={app} size={36} />
-                    <span>{app.name}</span>
-                  </button>
-                  <button className="pin" title="从启动台移除" onClick={() => updatePinned(pinned.filter((id) => id !== app.id))}>
-                    ★
-                  </button>
-                </div>
-              ))}
-              {pinnedApps.length === 0 && <p className="catalog-empty">还没有固定的小程序</p>}
-            </div>
-
-            <h3>全部</h3>
-            <div className="catalog-grid">
-              {unpinnedCatalog.map((app) => (
-                <div key={app.id} className="catalog-item">
-                  <button className="catalog-open" onClick={() => void showApp(app)}>
-                    <AppIcon app={app} size={36} />
-                    <span>{app.name}</span>
-                  </button>
-                  <button className="pin" title="添加到启动台" onClick={() => updatePinned([...pinned, app.id])}>
-                    ☆
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+        {activeTab?.kind === 'launchpad' && (
+          <Launchpad
+            apps={pinnedApps}
+            onOpen={(app) => void showApp(app)}
+            onUnpin={(app) => updatePinned(pinned.filter((id) => id !== app.id))}
+            onAdd={() => focusView('apps')}
+          />
+        )}
+        {activeTab?.kind === 'apps' && (
+          <AppsPage pinned={pinned} onOpen={(app) => void showApp(app)} onTogglePin={togglePin} />
+        )}
+        {activeTab?.kind === 'app' && <div className="app-underlay" />}
+      </div>
 
       {!ready && <div className="boot">MiniDock</div>}
     </div>
